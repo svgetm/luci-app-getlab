@@ -1,6 +1,6 @@
 'use strict';
 
-import { lsdir, realpath, readfile, access, popen } from 'fs';
+import { lsdir, realpath, readfile, access, mkstemp } from 'fs';
 
 import { statvfs, uname } from 'luci.core';
 
@@ -9,6 +9,30 @@ function number(path) {
     return match(v, /^-?[0-9]+$/) ? int(v) : null;
 }
 
+// Older fs.popen only accepts shell strings. Keep the redirection constant,
+// pass every argument separately, and capture stdout in an anonymous file.
+function ethtool(name, mode) {
+    if (!match(name, /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/) || length(name) > 15 ||
+        !access('/usr/sbin/ethtool')) return '';
+    let file = mkstemp();
+    if (!file) return '';
+    let args = ['/bin/sh', '-c', 'fd=$1; shift; export LC_ALL=C; exec /usr/sbin/ethtool "$@" 2>/dev/null > /proc/$PPID/fd/$fd', 'getlab', '' + file.fileno()];
+    if (mode == 'json') push(args, '--json');
+    if (mode != 'port') push(args, '-m');
+    push(args, name);
+    let status = system(args, 1500);
+    let text = status == 0 ? file.read('all') : '';
+    file.close();
+    return text ?? '';
+}
+
+function portType(text) {
+    let port = match(lc(text), /(^|\n)[ \t]*port:[ \t]*([^\n]+)/);
+    let value = port ? trim(port[2]) : '';
+    return value == 'twisted pair' ? 'rj45' : value == 'fibre' ? 'fibre' : null;
+}
+
+let portCache = {};
 function physicalPorts() {
     let ports = [], connectors = {}, indices = {}, conduits = {};
     for (let name in (lsdir('/sys/class/net') ?? [])) {
@@ -35,7 +59,7 @@ function physicalPorts() {
             if (idx > 0 && parent > 0 && parent != idx) conduits[parent] = true;
         }
         push(ports, name);
-        if (access(path + '/device/of_node/sfp'))
+        if (access(path + '/device/of_node/sfp') || access(path + '/of_node/sfp'))
             connectors[name] = 'sfp';
     }
     let result = [];
@@ -46,7 +70,37 @@ function physicalPorts() {
         }
         push(result, name);
     }
+    let next = {};
+    for (let name in result) {
+        let path = '/sys/class/net/' + name + '/';
+        let key = sprintf('%s:%s', indices[name], trim(readfile(path + 'carrier') ?? ''));
+        let entry = portCache[name];
+        if (!entry || entry.key != key || time() >= entry.until) {
+            entry = { key, until: time() + 60, port: portType(ethtool(name, 'port')) };
+        }
+        next[name] = entry;
+        if (entry.port) connectors[name] = entry.port;
+    }
+    portCache = next;
     return { result, connectors };
+}
+
+// Match an SFP hwmon provider to a unique netdev by device-tree phandle.
+function sensorInterface(parent) {
+    if (!parent) return null;
+    let names = lsdir(parent + '/net') ?? [];
+    if (length(names) == 1) return names[0];
+    let handle = readfile(parent + '/of_node/phandle');
+    if (length(handle) != 4) return null;
+    let found = null;
+    for (let name in (lsdir('/sys/class/net') ?? [])) {
+        let base = '/sys/class/net/' + name;
+        let ref = readfile(base + '/of_node/sfp') ?? readfile(base + '/device/of_node/sfp');
+        if (ref !== handle) continue;
+        if (found != null) return null;
+        found = name;
+    }
+    return found;
 }
 
 function sensors() {
@@ -56,7 +110,10 @@ function sensors() {
             if (!match(dir, /^(hwmon[0-9]+|thermal_zone[0-9]+)$/)) continue;
             let path = root + dir + '/';
             let thermal = index(dir, 'thermal') == 0;
+            let parent = realpath(path + 'device');
+            let zone = thermal ? realpath(path) : parent;
             let chip = trim(readfile(path + (thermal ? 'type' : 'name')) ?? dir);
+            let iface = match(lc(chip), /^sfp/) ? sensorInterface(parent) : null;
             for (let file in (thermal ? ['temp'] : (lsdir(path) ?? []))) {
                 if (!thermal && !match(file, /^((temp|fan)[0-9]+_input|pwm[0-9]+)$/)) continue;
                 let v = number(path + file);
@@ -65,6 +122,8 @@ function sensors() {
                 let kind = index(id, 'temp') == 0 ? 'temp' : substr(id, 0, 3);
                 let label = trim(readfile(path + id + '_label') ?? '');
                 push(rows, {
+                    zone: zone && match(zone, /\/thermal_zone[0-9]+$/) ? zone : null,
+                    iface: iface,
                     id: dir + '/' + file, chip: chip, label: label || (thermal ? '' : id),
                     kind: kind, value: kind == 'temp' ? v / 1000.0 : v,
                     critical: kind == 'temp' ? number(path + id + '_crit') : null
@@ -110,12 +169,7 @@ function metrics() {
 }
 
 function moduleDump(name, asJson) {
-    if (!match(name, /^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$/) || length(name) > 15) return '';
-    let cmd = 'LC_ALL=C /usr/sbin/ethtool ' + (asJson ? '--json ' : '') + '-m ' + name;
-    let pipe = popen(cmd + ' 2>/dev/null', 'r');
-    if (!pipe) return '';
-    let text = pipe.read('all') ?? '';
-    return pipe.close() == 0 ? text : '';
+    return ethtool(name, asJson ? 'json' : 'module');
 }
 
 function jsonThresholds(text) {

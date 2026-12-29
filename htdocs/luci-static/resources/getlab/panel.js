@@ -12,7 +12,7 @@ const widgets={device,overview,ports,traffic,optical,sensors};
 return baseclass.extend({
  mount(root,order=Object.keys(widgets)){
   root.classList.add('getlab-root');
-  let snapshot;
+  let snapshot,observer;
   const refreshers=order.map(name=>{
    const node=document.createElement('section'),state={};
    node.className='getlab-slot getlab-slot-'+name;
@@ -29,8 +29,17 @@ return baseclass.extend({
      console.error('GetLab',name,e);
     }
    }
+   if(name==='ports'&&typeof ResizeObserver!=='undefined'){
+    observer=new ResizeObserver(([entry])=>{
+     const width=entry.contentRect.width;
+     if(width>0&&state.width!==width){state.width=width;if(snapshot) refresh();}
+    });
+    observer.observe(node);
+   }
    return refresh;
   });
-  return data=>{snapshot=data;for(const refresh of refreshers) refresh();};
+  const update=data=>{snapshot=data;for(const refresh of refreshers) refresh();};
+  update.dispose=()=>observer?.disconnect();
+  return update;
  }
 });

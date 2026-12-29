@@ -24,7 +24,7 @@ const ports=box?[['eth0','',1000],['eth1','',1000]]:[
 const uplink=ports.at(-1)[0],total=(box?1:8)*2**30;
 const counters=ports.map((_,i)=>({rx_bytes:(i+2)*2**32,tx_bytes:(i+1)*2**31,rx_packets:470000,tx_packets:270000,
  rx_errors:0,tx_errors:0,rx_dropped:0,tx_dropped:0}));
-const optical={present:true,iface:uplink,vendor_name:'Example',vendor_pn:'Demo Optic',wavelength_nm:1310,
+const optical={connector:'SC',present:true,iface:uplink,vendor_name:'Example',vendor_pn:'Demo Optic',wavelength_nm:1310,
  alarms:{},warnings:{},diagnostics:{rx_power_dbm:-16.5,tx_power_dbm:2.25,temperature_c:40.0,voltage_v:3.3,bias_current_ma:12.0},
  thresholds:{rx_power_dbm:{low_alarm:-30,low_warning:-20.00,high_warning:-10,high_alarm:-7},
  tx_power_dbm:{low_alarm:-1,low_warning:0,high_warning:5,high_alarm:6}}};
@@ -47,7 +47,8 @@ function sample(i){
   sys:{uptime:352400+i*5,load:[26400,21100,18000],memory:{total}},
   metrics:{arch:box?'x86_64':'aarch64',cpu:[busy,0,0,idle],cores:box?2:4,available:total*(.58+.025*Math.sin(i/15)+.005*Math.sin(i)),
    storage:{path:box?'/':'/overlay',total:2**31,free:1.42*2**30},
-   sensors:box?[]:[{kind:'temp',chip:'CPU',value:47.6+Math.sin(i/7)},{kind:'temp',chip:'PHY',value:59.4},{kind:'pwm',chip:'PWM',label:'1',value:160}]},
+   sensors:box?[]:[{kind:'temp',chip:'CPU',value:47.6+Math.sin(i/7)},...Array.from({length:4},(_,n)=>({kind:'temp',chip:'mdio_bus:'+n,value:59.4})),
+   {kind:'temp',chip:'sfp2',iface:uplink,value:40},{kind:'pwm',chip:'PWM',label:'1',value:160}]},
   routes:{interface:[{up:true,l3_device:uplink,route:[{target:'0.0.0.0',mask:0}]}]},dev,
   builtin:{result:box?[]:ports.map(([device])=>({device,role:device===uplink?'wan':'lan'}))},
   physical:{result:box?Object.keys(dev):['eth0','eth2',...Object.keys(dev)],connectors:box?{}:Object.fromEntries(ports.map(([n])=>[n,n===uplink?'sfp':'rj45']))},
