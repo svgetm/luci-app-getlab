@@ -1,0 +1,236 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "getlab"
+msgid "Dashboard"
+msgstr "Обзор"
+
+msgctxt "getlab"
+msgid "Read GetLab dashboard"
+msgstr "Чтение панели GetLab"
+
+msgctxt "getlab"
+msgid "bit/s"
+msgstr "бит/с"
+
+msgctxt "getlab"
+msgid "kbit/s"
+msgstr "кбит/с"
+
+msgctxt "getlab"
+msgid "Mbit/s"
+msgstr "Мбит/с"
+
+msgctxt "getlab"
+msgid "Gbit/s"
+msgstr "Гбит/с"
+
+msgctxt "getlab"
+msgid "Tbit/s"
+msgstr "Тбит/с"
+
+msgctxt "getlab"
+msgid "Widget unavailable"
+msgstr "Виджет недоступен"
+
+msgctxt "getlab"
+msgid "d"
+msgstr "д"
+
+msgctxt "getlab"
+msgid "h"
+msgstr "ч"
+
+msgctxt "getlab"
+msgid "min"
+msgstr "мин"
+
+msgctxt "getlab"
+msgid "Updated"
+msgstr "Обновлено"
+
+msgctxt "getlab"
+msgid "Partial data"
+msgstr "Неполные данные"
+
+msgctxt "getlab"
+msgid "Uptime"
+msgstr "Время работы"
+
+msgctxt "getlab"
+msgid "CPU"
+msgstr "ЦП"
+
+msgctxt "getlab"
+msgid "Load average"
+msgstr "Нагрузка"
+
+msgctxt "getlab"
+msgid "Cores"
+msgstr "Ядер"
+
+msgctxt "getlab"
+msgid "Memory"
+msgstr "Память"
+
+msgctxt "getlab"
+msgid "Storage"
+msgstr "Хранилище"
+
+msgctxt "getlab"
+msgid "CPU temperature"
+msgstr "Температура ЦП"
+
+msgctxt "getlab"
+msgid "Last 5 minutes"
+msgstr "За 5 минут"
+
+msgctxt "getlab"
+msgid "1, 5 and 15 minutes"
+msgstr "За 1, 5 и 15 минут"
+
+msgctxt "getlab"
+msgid "Duplex"
+msgstr "Дуплекс"
+
+msgctxt "getlab"
+msgid "Autonegotiation"
+msgstr "Автосогласование"
+
+msgctxt "getlab"
+msgid "On"
+msgstr "Вкл."
+
+msgctxt "getlab"
+msgid "Off"
+msgstr "Выкл."
+
+msgctxt "getlab"
+msgid "Bytes"
+msgstr "Байты"
+
+msgctxt "getlab"
+msgid "Packets"
+msgstr "Пакеты"
+
+msgctxt "getlab"
+msgid "Errors"
+msgstr "Ошибки"
+
+msgctxt "getlab"
+msgid "Dropped"
+msgstr "Потери"
+
+msgctxt "getlab"
+msgid "Connected"
+msgstr "Подключён"
+
+msgctxt "getlab"
+msgid "Disconnected"
+msgstr "Нет линка"
+
+msgctxt "getlab"
+msgid "Unknown"
+msgstr "Нет данных"
+
+msgctxt "getlab"
+msgid "Unknown connector"
+msgstr "Тип разъёма неизвестен"
+
+msgctxt "getlab"
+msgid "Link utilization, busier direction"
+msgstr "Загрузка канала в более загруженном направлении"
+
+msgctxt "getlab"
+msgid "Ethernet ports"
+msgstr "Порты Ethernet"
+
+msgctxt "getlab"
+msgid "active"
+msgstr "активно"
+
+msgctxt "getlab"
+msgid "No port data"
+msgstr "Нет данных о портах"
+
+msgctxt "getlab"
+msgid "Interface"
+msgstr "Интерфейс"
+
+msgctxt "getlab"
+msgid "Network traffic"
+msgstr "Сетевой трафик"
+
+msgctxt "getlab"
+msgid "No interface data"
+msgstr "Нет данных об интерфейсах"
+
+msgctxt "getlab"
+msgid "Peak"
+msgstr "Пик"
+
+msgctxt "getlab"
+msgid "Alarm"
+msgstr "Авария"
+
+msgctxt "getlab"
+msgid "Warning"
+msgstr "Предупреждение"
+
+msgctxt "getlab"
+msgid "Normal"
+msgstr "В норме"
+
+msgctxt "getlab"
+msgid "Temperature"
+msgstr "Температура"
+
+msgctxt "getlab"
+msgid "Voltage"
+msgstr "Напряжение"
+
+msgctxt "getlab"
+msgid "Bias current"
+msgstr "Ток лазера"
+
+msgctxt "getlab"
+msgid "Optical modules"
+msgstr "Оптические модули"
+
+msgctxt "getlab"
+msgid "SFP · RPC error"
+msgstr "SFP · ошибка RPC"
+
+msgctxt "getlab"
+msgid "SFP · no module present"
+msgstr "SFP · модуль отсутствует"
+
+msgctxt "getlab"
+msgid "RPM"
+msgstr "об/мин"
+
+msgctxt "getlab"
+msgid "Hardware sensors"
+msgstr "Датчики оборудования"
+
+msgctxt "getlab"
+msgid "Low alarm"
+msgstr "Нижний аварийный порог"
+
+msgctxt "getlab"
+msgid "Low warning"
+msgstr "Нижний порог предупреждения"
+
+msgctxt "getlab"
+msgid "High warning"
+msgstr "Верхний порог предупреждения"
+
+msgctxt "getlab"
+msgid "High alarm"
+msgstr "Верхний аварийный порог"
+
+msgctxt "getlab"
+msgid "Invalid thresholds"
+msgstr "Некорректные пороги"

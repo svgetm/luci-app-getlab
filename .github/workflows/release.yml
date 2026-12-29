@@ -1,0 +1,68 @@
+name: GetLab APK
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate JSON, ACL, RPC, translations and Dashboard
+        run: node test.cjs
+      - name: Test release downloads offline
+        run: bash tests/installer.sh
+      - name: Build and verify APK contents and metadata
+        run: bash scripts/build.sh
+      - name: Compare independent builds
+        run: bash scripts/repro.sh
+      - name: Test migration and language package lifecycle
+        run: bash scripts/test-apk.sh
+      - name: Stage current packages only
+        run: |
+          mkdir "$RUNNER_TEMP/getlab"
+          cd dist
+          while read -r pkg; do
+            sha256sum -c "$pkg.sha256"
+            cp "$pkg" "$pkg.sha256" "$RUNNER_TEMP/getlab/"
+          done < current.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: getlab-noarch
+          path: ${{ runner.temp }}/getlab/
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: getlab-noarch
+          path: dist
+      - name: Publish matching tag only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$ ]]
+          file="luci-app-getlab-$version.apk"
+          test -f "$file"
+          assets=()
+          for pkg in "$file" luci-i18n-getlab-*-"$version".apk; do
+            test -f "$pkg"
+            sha256sum -c "$pkg.sha256"
+            assets+=("$pkg" "$pkg.sha256")
+          done
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --repo "$GITHUB_REPOSITORY" --generate-notes

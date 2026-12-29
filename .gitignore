@@ -1,0 +1,87 @@
+# AI agents
+AGENTS.md
+AGENTS.local.md
+CLAUDE.md
+GEMINI.md
+.codex/
+.agents/
+.claude/
+.cursor/
+.aider*
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/agents/
+
+# Internal development documentation
+ROADMAP.md
+docs/ARCHITECTURE.md
+docs/TASKS*.md
+docs/internal/
+docs/private/
+TASK*.md
+TODO.md
+NOTES.md
+
+# Local configuration
+*.local.json
+*.local.ps1
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Build artifacts
+dist/
+build/
+out/
+node_modules/
+__pycache__/
+*.apk
+*.ipk
+*.apk.sha256
+*.ipk.sha256
+*.lmo
+
+# Private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+# Private workspace and assistant state
+/docs/
+.aiforopenide/
+.openide/
+.ai/
+.agent/
+.gemini/
+.continue/
+.windsurf/
+.clinerules*
+.cursorrules
+.windsurfrules
+.mcp.json
+.mcp/
+AGENTS*.md
+CLAUDE*.md
+PLAN*.md
+HISTORY*.md
+SESSION*.md
+*.log
+*.bak
+*.swp
+*~
+*.local
+*.local.*
+*.kdbx
+id_rsa*
+id_ed25519*
+.DS_Store
+Thumbs.db

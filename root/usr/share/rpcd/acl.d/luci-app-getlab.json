@@ -1,0 +1,13 @@
+{
+ "luci-app-getlab":{
+  "description":"Read GetLab dashboard",
+  "read":{"ubus":{
+   "system":["board","info"],
+   "luci":["getBuiltinEthernetPorts"],
+   "luci-rpc":["getNetworkDevices"],
+   "network.interface":["dump"],
+   "getlab":["physicalPorts","metrics","opticalThresholds"],
+   "luci.sfp-info":["list"]
+  }}
+ }
+}
