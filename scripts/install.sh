@@ -4,6 +4,14 @@ set -eu
  echo 'Usage: sh install.sh OWNER/REPO VERSION SHA256 [LANGUAGE LANGUAGE_SHA256]' >&2
  exit 1
 }
+# Modular releases use the adjacent manifest-aware bootstrap with a pinned digest.
+case "$2" in
+ 0.1.*|0.2.*) ;;
+ *)
+  [ "$#" = 3 ] || { echo 'Pass the manifest digest only' >&2; exit 1; }
+  export GETLAB_PIN_REPO="$1" GETLAB_PIN_VERSION="$2" GETLAB_PIN_HASH="$3"
+  exec sh "$(dirname "$0")/../install.sh" ;;
+esac
 repo=$1
 v=$2
 case "$*" in *'

@@ -1,6 +1,8 @@
 // Run from the repository root with ucode and the fs module.
 import { readfile } from 'fs';
-let source = readfile('root/usr/share/rpcd/ucode/getlab');
+let source = replace(readfile('modules/getlab-core/root/usr/share/ucode/getlab/hardware.uc'), /export function /g, 'function ') +
+    replace(readfile('modules/getlab-core/root/usr/share/rpcd/ucode/getlab-core'), /import .* from 'getlab.hardware';/, '');
+source = replace(source, /let machine = .*;/, "let machine = 'test';");
 let devices = {
     arbitrary: {}, switchPort: { event: 'DEVTYPE=dsa\n' },
     vlan: { event: 'DEVTYPE=vlan\n' }, wifi: { flag: 'phy80211' },

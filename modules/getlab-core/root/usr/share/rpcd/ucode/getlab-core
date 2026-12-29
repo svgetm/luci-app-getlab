@@ -1,0 +1,8 @@
+'use strict';
+import { physicalPorts, metrics, opticalThresholds } from 'getlab.hardware';
+
+return { getlab: {
+    physicalPorts: { call: physicalPorts },
+    metrics: { call: metrics },
+    opticalThresholds: { call: opticalThresholds }
+} };

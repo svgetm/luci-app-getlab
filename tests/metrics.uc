@@ -1,7 +1,10 @@
 // Feed fixed kernel snapshots to the actual rpcd module with no host FS access.
 import { readfile } from 'fs';
-let source = readfile('root/usr/share/rpcd/ucode/getlab');
-let fake = 'return function(lsdir,readfile,statvfs) { let access=()=>false, realpath=()=>null, uname=()=>({machine:"test"});';
+let source = replace(readfile('modules/getlab-core/root/usr/share/ucode/getlab/hardware.uc'), /export function /g, 'function ') +
+    replace(readfile('modules/getlab-core/root/usr/share/rpcd/ucode/getlab-core'), /import .* from 'getlab.hardware';/, '');
+source = replace(source, /let machine = .*;/, "let machine = 'test';");
+source = replace(source, 'let st = diskStats(path)', 'let st = statvfs(path)');
+let fake = 'return function(lsdir,readfile,statvfs) { let access=()=>false, realpath=p=>index(p,"hwmon73/device")>=0||index(p,"thermal_zone21/")>=0?"/devices/thermal_zone21":null, uname=()=>({machine:"test"});';
 source = replace(source, 'return { getlab:', 'return { sensorInterface, getlab:');
 let build = loadstring(replace(replace(source, /import .* from 'luci.core';/, ''), /import .* from 'fs';/, fake) + '\n};')();
 let files = {
@@ -25,7 +28,7 @@ let m = call();
 assert(m.cores == 2 && length(m.cpu) == 8 && m.cpu[7] == 8);
 assert(m.available == 531*1024);
 assert(m.storage.path == '/overlay' && m.storage.total == 30720 && m.storage.free == 10240);
-assert(length(m.sensors) == 4 && m.sensors[0].value == 59.4 && m.sensors[3].value == 47.6, sprintf('%J',m.sensors));
+assert(length(m.sensors) == 3 && m.sensors[0].value == 59.4 && index(m.sensors[0].alias, "thermal_zone21") >= 0, sprintf('%J',m.sensors));
 assert(m.sensors[1].kind == 'pwm' && m.sensors[2].kind == 'fan');
 files['/proc/mounts'] = '/dev/root / ext4 rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n';
 assert(call().storage.path == '/');

@@ -21,109 +21,72 @@ Check Ethernet link speeds, live traffic, system load and SFP optical levels in 
 
 </details>
 
-## Install or update
+## Install or upgrade
 
-Connect to OpenWrt over SSH as root. Review [install.sh](install.sh) before running the command.
+The default installer fetches the latest **published** release. Until 0.3.0 is published, the previous release uses the legacy installation path. Review [install.sh](install.sh) before running it as root on OpenWrt 25.12+ with APK.
 
 ```sh
 wget -qO- https://raw.githubusercontent.com/svgetm/luci-app-getlab/master/install.sh | sh
 ```
 
-Open **LuCI → GetLab → Dashboard**. Refresh with **Ctrl+F5** after an upgrade. Traffic rates appear after the second sample, about five seconds later.
+Open **LuCI → GetLab → Dashboard**. Refresh with Ctrl+F5 after upgrading. Traffic rates require two samples, about five seconds apart.
 
-The installer fetches the [latest release](https://github.com/svgetm/luci-app-getlab/releases/latest). English is built in. It keeps an installed Russian translation and selects Russian when LuCI uses Russian or its language is automatic and the Russian base package is installed. It leaves the LuCI language setting unchanged.
+With a local copy, use `sh install.sh --list`, `sh install.sh --modules dashboard --ru`, `sh install.sh --en` or `sh install.sh --all`. Add `--check` to verify downloads without installing. Dashboard is currently the only application. Automatic language selection keeps Russian when installed or when selected by LuCI, including automatic mode with the Russian base package. Remove the translation before switching to English only. LuCI language settings are unchanged.
 
-| Option | Behavior |
-| --- | --- |
-| `--ru` | Include the Russian language package |
-| `--en` | Install the base package only. Remove any existing Russian package first |
-| `--check` | Download and verify the selected packages without installing |
+## Packages in 0.3.0
 
-To check both packages before installation:
+- **getlab-core** provides read-only hardware RPC and reusable ucode functions. Requires rpcd-mod-ucode and ucode-mod-fs. No web server required.
+- **luci-lib-getlab** provides the shared menu and UI resources. Requires luci-base.
+- **luci-app-getlab** provides Dashboard, widgets and read ACL. Requires both packages above and rpcd-mod-luci.
+- **luci-i18n-getlab-ru** provides the optional Russian catalog for the matching Dashboard.
 
-```sh
-wget -qO- https://raw.githubusercontent.com/svgetm/luci-app-getlab/master/install.sh | sh -s -- --check --ru
-```
-
-Both installers try each release file through the GitHub API first, then fall back to its direct release URL. Each route gets two attempts with a 15-second wget timeout. If the latest release cannot be queried, use the pinned installer with a known version and trusted checksums.
+Install external dependencies first. The installer uses wget, jsonfilter, sha256sum and HTTPS. It verifies manifest.json and selected APKs before one local APK transaction with `--no-network --allow-untrusted --repositories-file /dev/null`. Upgrading from 0.2.0-r7 needs no manual file removal. The APKs are unsigned. Checksums from the same release detect corruption but do not independently authenticate the publisher. For an independently trusted manifest digest use `sh scripts/install.sh svgetm/luci-app-getlab 0.3.0-r1 SHA256` from this checkout.
 
 ## Dashboard
 
-**GetLab 0.2.0-r7** runs in a separate LuCI tab. The screenshots use simulated data from the [local preview](preview/README.md).
+System load, memory, persistent storage, Ethernet rates and counters, and hardware sensors update every five seconds. Select a port to inspect statistics. The chart follows the default WAN or a selected interface, including PPPoE, for 1, 5 or 15 minutes. History lives only in the browser tab. PHY numbers are independent of LAN numbering. PWM measures duty, not RPM.
 
-- **System** shows CPU usage, load averages, memory, persistent storage and available temperatures.
-- **Ethernet** shows link speed, RX/TX rates, totals, errors and drops. Select a port for details. Highlights indicate increases since the previous sample.
-- **Traffic** plots one interface over 1, 5 or 15 minutes. The default route selects the initial WAN, including PPPoE. History stays in browser memory until reload.
-- **Optics** uses `luci-app-sfp-info`. If its RPC object is absent, the section stays hidden and checks again every minute. Optional `ethtool` provides connector information and available optical thresholds.
-- **Sensors** number PHYs independently of LAN ports. PWM shows fan control duty. RPM requires a tachometer.
+Optional `luci-app-sfp-info` supplies optics. Without its RPC object the section stays hidden and discovery repeats every minute. Optional ethtool supplies connector and module thresholds when available. Screenshots use synthetic data. The previous MVP was tested on VirtualBox and BPI-R4 Pro 8X. The modular release still needs device testing.
 
-## Compatibility and trust
+## Remove
 
-Targets OpenWrt 25.12+ with APK and LuCI. Both packages are `noarch`. Testing included OpenWrt 25.12.2 x86_64 in VirtualBox and a Banana Pi BPI-R4 Pro 8X running SNAPSHOT with DSA and SFP.
-
-Requirements include `luci-base`, `rpcd-mod-luci`, `rpcd-mod-ucode`, `ucode-mod-fs`, `wget`, `jsonfilter`, `sha256sum` and HTTPS access to GitHub. Missing dependencies must be installed first.
-
-The command runs code from `master` as root. Release APKs are unsigned. The installer checks SHA-256 against files from the same release before running `apk add --no-network --allow-untrusted --repositories-file /dev/null`. Checksums detect corruption but do not independently authenticate the publisher. For an independently trusted checksum, use [the pinned installer](scripts/install.sh):
+Remove the translation first if installed, then Dashboard. Remove shared packages only when no other installed application needs them.
 
 ```sh
-sh scripts/install.sh svgetm/luci-app-getlab 0.2.0-r7 SHA256
-```
-
-Replace `SHA256` with the trusted digest. When migrating from 0.1.0-r4, the base package is installed first. If installing the translation then fails, the base package remains installed.
-
-## Uninstall
-
-Remove only the translation with `apk del luci-i18n-getlab-ru`. To remove both:
-
-```sh
-if apk info -e luci-i18n-getlab-ru >/dev/null 2>&1; then apk del luci-i18n-getlab-ru; fi
+apk del luci-i18n-getlab-ru
 apk del luci-app-getlab
+apk del luci-lib-getlab getlab-core
 ```
 
-[Report an issue](https://github.com/svgetm/luci-app-getlab/issues) · [Releases](https://github.com/svgetm/luci-app-getlab/releases)
+## Development
+
+Use Linux x86_64 or WSL2, Node.js 24, Python 3.9+, Bash, curl, tar, gzip, GNU coreutils, diffutils, findutils, grep, sed and awk. No SDK required. The build downloads a pinned Alpine apk-tools-static. Migration tests fetch the original r7 APKs if absent and check pinned hashes.
+
+### APK
+
+```sh
+bash scripts/build.sh --list
+bash scripts/build.sh getlab-core
+bash scripts/build.sh luci-lib-getlab
+bash scripts/build.sh luci-app-getlab
+bash scripts/build.sh --all
+```
+
+```sh
+node test.cjs
+bash tests/modules.sh
+bash tests/installer.sh
+bash scripts/repro.sh
+bash scripts/test-apk.sh
+node preview/server.cjs
+```
+
+Without arguments the build includes all modules. Individual builds include internal dependencies and available translations. `--clean` removes the current build listed in dist/current.txt. Use a fixed SOURCE_DATE_EPOCH for reproducibility. A matching version tag triggers [release CI](.github/workflows/release.yml) for APKs, manifest.json and checksums.
+
+[Preview and browser tests](preview/README.md) · [Add a module](docs/MODULE-DEVELOPMENT.md) · [Releases](https://github.com/svgetm/luci-app-getlab/releases)
+
+For a dedicated test VirtualBox only, copy scripts/deploy.example.json to scripts/deploy.local.json, set VmIp and verify the host key independently. Use `./scripts/deploy.ps1 -Build -Modules dashboard -Language ru` or `-All` with Windows OpenSSH.
 
 ## License
 
 Copyright © svgetm. Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for third-party credits. Each APK includes both files under `/usr/share/licenses/<package>/`.
-
-<details>
-<summary>Development · build, tests, translations and VM deployment</summary>
-
-## Build and test
-
-Run from the repository root on x86_64 Linux or WSL2. Use Node.js 24, Python 3.9+, Bash, curl, tar, gzip, GNU coreutils, findutils, grep, sed, diffutils and awk. No OpenWrt SDK is required.
-
-```sh
-node test.cjs
-bash tests/installer.sh
-bash scripts/build.sh
-bash scripts/repro.sh
-bash scripts/test-apk.sh
-```
-
-The first build downloads and verifies apk-tools-static 3.0.15 from Alpine. Only the build tool requires x86_64. Each APK and its checksum are written to `dist/`. See `dist/current.txt` for the latest build.
-
-The reproducibility test compares independent builds with different source timestamps. Keep `SOURCE_DATE_EPOCH` identical across runs (default 1704067200). Package tests use a temporary apk database and simulated dependencies. When historical APKs are unavailable, fixtures reproduce their ownership and dependency rules.
-
-## Test VM deployment
-
-For a dedicated VirtualBox VM only. Take a snapshot, configure root access and verify the host key independently before adding it to OpenSSH known hosts. Windows OpenSSH must support `scp -O`.
-
-Copy [scripts/deploy.example.json](scripts/deploy.example.json) to `scripts/deploy.local.json` and set `VmIp` to the test VM's IPv4 address. Keep credentials out of this ignored file. Local settings are unnecessary for builds and CI.
-
-After building, choose one PowerShell command. Add `-Build` to test and rebuild before deployment.
-
-```powershell
-.\scripts\deploy.ps1
-.\scripts\deploy.ps1 -Language ru
-```
-
-## Translations and CI
-
-Use `_('Text', 'getlab')` in LuCI JS. Add `po/<language>/getlab.po` following the [Russian catalog](po/ru/getlab.po). The SDK-free compiler supports single-line entries with `msgctxt "getlab"`, `msgid` and `msgstr`. Plural forms are unsupported. Each language directory produces a separate APK.
-
-For additional tests, run `ucode tests/ports.uc` with the fs module. With luci.core available, run `ucode /path/to/project/tests/catalog.uc /path/to/project/po/ru/getlab.po` from the extracted Russian package root.
-
-[GitHub Actions](.github/workflows/release.yml) tests pull requests and manual runs and uploads the current packages and checksums. Pushing a matching version tag such as `v0.2.0-r7` also publishes a GitHub release.
-
-</details>

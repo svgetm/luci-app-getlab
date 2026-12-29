@@ -14,7 +14,7 @@ const read=async p=>(await fetch('/'+p)).text();
 const po=await read('ru.po');
 const strings=new Map([...po.matchAll(/msgid "(.+)"\r?\nmsgstr "(.+)"/g)].map(m=>[m[1],m[2]]));
 const env={baseclass:{extend:x=>x},_:(s,c)=>ru&&c==='getlab'?strings.get(s)||s:s};
-for(const name of ['optics','model','ui','widgets/device','widgets/overview','widgets/ports','widgets/traffic','widgets/optical','widgets/sensors','panel']){
+for(const name of ['optics','values','model','ui','widgets/device','widgets/overview','widgets/ports','widgets/traffic','widgets/optical','widgets/sensors','panel']){
  const src=await read(name+'.js');
  env[name.split('/').pop()]=new Function(...Object.keys(env),src)(...Object.values(env));
 }

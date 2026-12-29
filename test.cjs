@@ -1,11 +1,17 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const read = path => fs.readFileSync(path, 'utf8');
+const read = path => {
+ const file=[path,'modules/luci-app-getlab/'+path,'modules/luci-lib-getlab/'+path.replace('/getlab/','/getlab/common/'),'modules/getlab-core/'+path].find(f=>fs.existsSync(f));
+ return fs.readFileSync(file,'utf8');
+};
 const src = read('htdocs/luci-static/resources/view/getlab/dashboard.js');
 const menu = JSON.parse(read('root/usr/share/luci/menu.d/luci-app-getlab.json'));
 const acl = JSON.parse(read('root/usr/share/rpcd/acl.d/luci-app-getlab.json'));
 const group = 'luci-app-getlab';
-assert.deepEqual(menu['admin/getlab'].depends.acl, [group]);
+const parent=JSON.parse(read('root/usr/share/luci/menu.d/luci-lib-getlab.json'))['admin/getlab'];
+assert.equal(parent.action.type,'firstchild');
+assert(!parent.depends.acl && !menu['admin/getlab']);
+assert.deepEqual(menu['admin/getlab/dashboard'].depends.acl,[group]);
 assert.equal(menu['admin/getlab/dashboard'].action.path, 'getlab/dashboard');
 assert.deepEqual(Object.keys(acl), [group]);
 assert.deepEqual(Object.keys(acl[group]).sort(), ['description','read']);
@@ -13,7 +19,7 @@ assert.deepEqual(Object.keys(acl[group].read), ['ubus']);
 const expected = ['getlab.metrics','getlab.opticalThresholds','getlab.physicalPorts','luci-rpc.getNetworkDevices','luci.getBuiltinEthernetPorts','luci.sfp-info.list','network.interface.dump','system.board','system.info'];
 assert.deepEqual(Object.entries(acl[group].read.ubus).flatMap(([obj, methods]) =>
  methods.map(m => obj+'.'+m)).sort(), expected);
-assert.match(read('root/usr/share/rpcd/ucode/getlab'), /getlab:\s*{\s*physicalPorts:\s*{\s*call: physicalPorts/);
+assert.match(read('root/usr/share/rpcd/ucode/getlab-core'), /getlab:\s*{\s*physicalPorts:\s*{\s*call: physicalPorts/);
 
 const po = read('po/ru/getlab.po').trim().split(/\r?\n\r?\n/).slice(1);
 const ru = new Map(po.map(block => {
@@ -23,14 +29,14 @@ const ru = new Map(po.map(block => {
 }));
 assert.equal(ru.size,po.length);
 const resources='htdocs/luci-static/resources/getlab/';
-const modules=['optional','optics','model','data','ui','widgets/device','widgets/overview','widgets/ports','widgets/traffic','widgets/optical','widgets/sensors','panel'];
+const modules=['values','client','optional','optics','model','data','ui','widgets/device','widgets/overview','widgets/ports','widgets/traffic','widgets/optical','widgets/sensors','panel'];
 const code=[src,...modules.map(n=>read(resources+n+'.js'))].join('\n');
 const keys=[...code.matchAll(/_\('([^']+)',\s*'getlab'\)/g)].map(m=>m[1]);
 assert.equal(keys.length,code.match(/\b_\s*\(/g).length);
 for(const key of keys.concat(menu['admin/getlab/dashboard'].title,acl[group].description))
  assert(ru.get(key)?.trim(),key);
 assert.doesNotMatch(code,/Demo ISP|Demo Optic|BPI-R4 Pro 8X|[А-Яа-яЁё]|setInterval|localStorage|innerHTML/);
-assert.match(read(resources+'dashboard.css'),/getlab-root/);
+assert.match(read(resources+'dashboard.css'),/getlab-slot/);
 const methods=[],calls={};
 let now=0,names=[['getlab']],response={};
 const env={baseclass:{extend:x=>x},performance:{now:()=>now},_:(s,c)=>{assert.equal(c,'getlab');return s;},
@@ -126,7 +132,7 @@ const inputs=[{id:'hwmon4/temp1_input',chip:'cpu_thermal',zone:'a'},
  ...Array.from({length:4},(_,i)=>({chip:'mdio_bus:'+i})),{chip:'sfp2',iface:'wan'}]
  .map(s=>({...s,kind:'temp',value:42}));
 const mod=[{iface:'wan',diagnostics:{temperature_c:42}}];
-assert.deepEqual(sensorRows(inputs,mod).map(s=>s.title),['CPU','PHY 1','PHY 2','PHY 3','PHY 4','SFP · WAN']);
+assert.deepEqual(sensorRows(inputs.filter(s=>!s.id?.startsWith('thermal_zone')),mod).map(s=>s.title),['CPU','PHY 1','PHY 2','PHY 3','PHY 4','SFP · WAN']);
 assert.equal(sensorRows(inputs.map(x=>({...x,zone:null,iface:null})),mod).length,8);
 for(let count=1;count<=24;count++)for(let w=300;w<=1600;w+=10){
  const rows=env.ports.layout(count,w);
@@ -173,8 +179,8 @@ assert.match(JSON.stringify(env.optical.render(compute({...sample,sfp:{result:[]
  assert.equal(ru.get('Cores'),'Ядер');
  assert.match(JSON.stringify(env.overview.render({...s,metrics:{cores:1}})),/Cores: 1/);
  const page={isConnected:false};
- const view=new Function('view','poll','data','model','panel','E','L',src)(
-  env.baseclass,{add(fn,n){tick=fn;assert.equal(n,5);fn();},remove(fn){assert.equal(fn,tick);removed++;}},
+ const view=new Function('view','watch','data','model','panel','E','L',src)(
+  env.baseclass,new Function('baseclass','poll',read(resources+'watch.js'))(env.baseclass,{add(fn,n){tick=fn;assert.equal(n,5);fn();},remove(fn){assert.equal(fn,tick);removed++;}}),
   {create:()=>()=>++polls===1?{}:new Promise(resolve=>{finish=resolve;})},
   env.model,{mount:()=>()=>painted++},()=>page,{resource:x=>x});
  view.render(await view.load());
