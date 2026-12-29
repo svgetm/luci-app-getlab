@@ -11,7 +11,7 @@ const server=require('../preview/server.cjs'),fs=require('node:fs'),assert=requi
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   for(const profile of ['bpi','vm']) for(const colorScheme of ['light','dark']){
    await page.emulateMedia({colorScheme});
-   for(const [width,height] of [[1920,1080],[1366,768],[768,1024],[390,844],[360,800]]){
+   for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[768,1024],[390,844],[360,800]]){
     const lang=colorScheme==='dark'?'ru':'en';
     await page.setViewportSize({width,height});
     await page.goto('http://127.0.0.1:'+server.address().port+'/?profile='+profile+'&lang='+lang);
@@ -54,7 +54,32 @@ const server=require('../preview/server.cjs'),fs=require('node:fs'),assert=requi
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    }
   }
+  await page.setViewportSize({width:1920,height:1080});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/?profile=bpi');
+  await page.waitForSelector('.getlab-port');
+  for(const width of [360,540,768,900,1100,1200,1400,1600]){
+   const rects=await page.evaluate(async w=>{
+    const slot=document.querySelector('.getlab-slot-ports');
+    slot.style.width=w+'px';
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const bounds=slot.getBoundingClientRect();
+    return [...slot.querySelectorAll('.getlab-port')].map(el=>{
+     const {x,y,width,height}=el.getBoundingClientRect();
+     return {x:x-bounds.x,y,width,height,name:el.querySelector('strong').textContent};
+    });
+   },width);
+   assert.deepEqual(rects.map(r=>r.name),['lan1','lan2','lan3','lan4','lan5','lan6','wan']);
+   const sizes=width>=1194?[7]:width>=678?[4,3]:width>=506?[3,2,2]:[2,2,2,1];
+   const cell=(width-10*(sizes[0]-1))/sizes[0];
+   let index=0;
+   for(const [row,n] of sizes.entries()) for(let col=0;col<n;col++){
+    const r=rects[index++];
+    assert(Math.abs(r.x-col*(cell+10))<1 && Math.abs(r.width-cell)<1,JSON.stringify(rects));
+    assert(Math.abs(r.y-rects[0].y-row*(rects[0].height+10))<1,JSON.stringify(rects));
+   }
+   await page.locator('.getlab-slot-ports').screenshot({path:'dist/screenshots/ports-'+width+'.png'});
+  }
   assert.deepEqual(errors,[]);
-  console.log('20 preview screens OK');
+  console.log('24 preview screens OK');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

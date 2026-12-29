@@ -72,6 +72,56 @@ function builtinPorts(reply){
  return [...new Set(rows.map(row=>row.device))];
 }
 
+function connector(type,module){
+ const port=str(type).toLowerCase();
+ if(module?.present===true){
+  const c=str(module.connector).trim();
+  if(/\brj[ -]?45\b/i.test(c)) return 'copper';
+  if(/\bsc\b/i.test(c)) return 'sc';
+  if(/\blc\b/i.test(c)&&/duplex/i.test(c)) return 'lc';
+  return 'sfp';
+ }
+ if(/^(rj45|twisted pair|tp)$/.test(port)) return 'rj45';
+ if(module?.present===false) return 'empty';
+ return port==='fibre'?'fibre':/^sfp\+?$/.test(port)?'sfp':'unknown';
+}
+
+function sensorRows(input,modules){
+ const rows=[], zones=new Map();
+ for(const s of input){
+  const row={...s,source:[s.chip,s.label,s.id].filter(Boolean).join(' · ')};
+  const key=s.kind==='temp'&&s.zone;
+  if(key && zones.has(key)){
+   const old=zones.get(key);
+   if(/^thermal_zone/.test(old.id)!==/^thermal_zone/.test(s.id)){
+    const source=old.source+' / '+row.source;
+    if(/^hwmon/.test(s.id)) Object.assign(old,row);
+    old.source=source;
+    continue;
+   }
+  }
+  if(key) zones.set(key,row);
+  rows.push(row);
+ }
+ for(const m of modules){
+  const value=m.diagnostics?.temperature_c;
+  if(!num(value)||!str(m.iface)) continue;
+  const matches=rows.filter(s=>s.kind==='temp'&&s.iface===m.iface&&/^sfp/i.test(str(s.chip)));
+  if(matches.length===1) matches[0].source+=' / SFP · '+m.iface;
+  else rows.push({chip:'SFP',iface:m.iface,source:'SFP · '+m.iface,kind:'temp',value});
+ }
+ let phy=0;
+ for(const r of rows){
+  const chip=str(r.chip);
+  r.title=/^sfp/i.test(chip)?'SFP · '+(str(r.iface).toUpperCase()||chip):
+   /mdio|^phy/i.test(chip)?'PHY '+(++phy):
+   /cpu|x86_pkg|tctl/i.test(chip)?'CPU':
+   r.kind==='pwm'||r.kind==='fan'?_('System Fan','getlab'):
+   [chip,r.label].filter(Boolean).join(' · ');
+ }
+ return rows;
+}
+
 function create(){
  let old={},previousTime;
  const history=new Map(),system=new Ring();
@@ -84,9 +134,9 @@ function create(){
   const modules=arr(sfp?.result).filter(m=>m?.present===true);
   function describe(name,d){
    const link=d.link||{},stats=d.stats||{};
-   const type=modules.some(m=>m.iface===name)?'sfp':physical?.connectors?.[name]??d.connector??link.port;
-   const connector=/^sfp\+?$/i.test(str(type))?'sfp':/^(rj45|twisted pair|tp)$/i.test(str(type))?'rj45':'unknown';
-   return {name,d,link,stats,connector,label:descriptions?.get(name)};
+   const type=physical?.connectors?.[name]??d.connector??link.port;
+   const module=arr(sfp?.result).find(m=>m?.iface===name);
+   return {name,d,link,stats,connector:connector(type,module),label:descriptions?.get(name)};
   }
   const links=new Map();
   const elapsed=(t-previousTime)/1000;
@@ -99,13 +149,20 @@ function create(){
    history.get(name).push({t,time,rx,tx});
    const speed=link.carrier===true&&num(link.speed)&&link.speed>0&&link.speed<4294967295?link.speed:null;
    const utilization=num(rx)&&num(tx)&&speed?Math.min(100,Math.max(rx,tx)/speed/10000):null;
-   links.set(name,{...describe(name,d),speed,rx,tx,utilization});
+   const changes={};
+   for(const key of ['errors','dropped']){
+    changes[key]=['rx','tx'].reduce((sum,dir)=>{
+     const k=dir+'_'+key;
+     return sum+(num(prev?.[k])&&num(stats[k])?Math.max(0,stats[k]-prev[k]):0);
+    },0);
+   }
+   links.set(name,{...describe(name,d),speed,rx,tx,utilization,changes});
   }
   const ports=builtin ? builtin.map(name=>links.get(name)??describe(name,{})) :
    [...links.values()].filter(({name,d})=>fallback.has(name)&&!d.bridge&&!d.wireless&&!d.virtual&&
     (d.type==null||d.type===1)&&(d.devtype==null||['ethernet','dsa'].includes(d.devtype)));
   for(const k of history.keys()) if(!links.has(k)) history.delete(k);
-  const sensors=arr(metrics.sensors).filter(s=>num(s?.value)&&['fan','pwm','temp'].includes(s.kind));
+  const sensors=sensorRows(arr(metrics.sensors).filter(s=>num(s?.value)&&['fan','pwm','temp'].includes(s.kind)),modules);
   const temp=sensors.find(s=>s.kind==='temp'&&/cpu|k10temp|coretemp|x86_pkg|tctl/i.test(str(s.chip)+' '+str(s.label)))?.value;
   const ram=sys.memory||{},disk=metrics.storage||{};
   function usage(total,free){
@@ -123,4 +180,4 @@ function create(){
    healthy:num(sys.uptime)&&Array.isArray(metrics.cpu)&&(builtin!==null||Array.isArray(physical?.result))&&names.length>0};
  };
 }
-return baseclass.extend({create,builtinPorts,cpu,rate,wan,format,unit,Ring,num,fixed,str});
+return baseclass.extend({create,connector,sensorRows,builtinPorts,cpu,rate,wan,format,unit,Ring,num,fixed,str});
