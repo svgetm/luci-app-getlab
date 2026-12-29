@@ -111,6 +111,33 @@ for(const builtin of [undefined,null,{},[],{result:[]},{result:'bad'},{result:[n
  {result:[{device:'eth0'},{device:' '}]},{result:[{device:123}]},{result:['eth0']}]){
  assert.deepEqual(create()({...vmData,builtin}).ports.map(p=>p.name),['eth0','eth1']);
 }
+const {connector,sensorRows}=env.model;
+assert.equal(connector('Twisted Pair'),'rj45');
+assert.equal(connector('FIBRE'),'fibre');
+assert.equal(connector('Twisted Pair',{present:true,connector:'RJ45'}),'copper');
+assert.equal(connector('FIBRE',{present:true,connector:'SC'}),'sc');
+assert.equal(connector('FIBRE',{present:false}),'empty');
+assert.equal(connector('Twisted Pair',{present:false}),'rj45');
+assert.equal(connector('FIBRE',{present:true,connector:'LC Duplex'}),'lc');
+assert.equal(connector('FIBRE',{present:true,connector:'LC'}),'sfp');
+assert.equal(connector(null),'unknown');
+const inputs=[{id:'hwmon4/temp1_input',chip:'cpu_thermal',zone:'a'},
+ {id:'thermal_zone8/temp',chip:'cpu-thermal',zone:'a'},
+ ...Array.from({length:4},(_,i)=>({chip:'mdio_bus:'+i})),{chip:'sfp2',iface:'wan'}]
+ .map(s=>({...s,kind:'temp',value:42}));
+const mod=[{iface:'wan',diagnostics:{temperature_c:42}}];
+assert.deepEqual(sensorRows(inputs,mod).map(s=>s.title),['CPU','PHY 1','PHY 2','PHY 3','PHY 4','SFP · WAN']);
+assert.equal(sensorRows(inputs.map(x=>({...x,zone:null,iface:null})),mod).length,8);
+for(let count=1;count<=24;count++)for(let w=300;w<=1600;w+=10){
+ const rows=env.ports.layout(count,w);
+ assert.equal(rows.reduce((a,b)=>a+b),count);
+ assert(Math.max(...rows)-Math.min(...rows)<=1);
+}
+const snapshot=create();
+for(const [errors,delta] of [[4,0],[6,2],[0,0]]){
+ const row=snapshot({dev:{x:{stats:{rx_errors:errors}}},physical:{result:['x']}}).ports[0];
+ assert.equal(row.changes.errors,delta);
+}
 const compute=create();
 const sample={device:{model:'<b>test</b>'},sys:{memory:{total:100,free:2}},metrics:{available:60,storage:{total:50,free:20}},
  dev:{nic:{stats:{rx_bytes:0}},pppoe:{stats:{rx_bytes:100}},br:{bridge:true},lan9:{devtype:'vlan'},extra:null},

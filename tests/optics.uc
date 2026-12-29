@@ -1,10 +1,16 @@
 import { readfile } from 'fs';
 let source = readfile('root/usr/share/rpcd/ucode/getlab');
-let fake = 'return function(popen) { let access=()=>true, uname=()=>null, statvfs=()=>null;';
+let fake = 'return function(mkstemp,system) { let access=()=>true, uname=()=>null, statvfs=()=>null;';
 source = replace(replace(source, /import .* from 'luci.core';/, ''), /import .* from 'fs';/, fake);
 source = replace(source, 'physicalPorts().result', "['wan','-v','bad;name','other','fiber']");
 let calls = 0;
-let api = loadstring(source + '\n};')()(cmd=>{
+let output;
+let api = loadstring(source + '\n};')()(
+ () => ({fileno:()=>5, read:()=>output, close:()=>null}),
+ args=>{
+    let cmd = join(' ', slice(args,5)) + ' ';
+    cmd = ' ' + cmd;
+    let proc = (()=>{
     calls++;
     assert(match(cmd, / -m (wan|other|fiber) /));
     if (index(cmd, '--json') >= 0)
@@ -17,6 +23,9 @@ let api = loadstring(source + '\n};')()(cmd=>{
         read: () => ' Laser rx power low warning threshold : 0.01 mW / -20.00 dBm\nLaser output power high warning threshold : 3.1623 mW / 5 dBm\nLaser output power low alarm threshold : 0 mW\nLaser rx power high alarm : On',
         close: () => index(cmd, 'other') >= 0 ? 1 : 0
     };
+    })();
+    output = proc.read();
+    return proc.close();
 });
 let r = api.getlab.opticalThresholds.call().result;
 assert(calls == 5 && length(r) == 2, sprintf('%J',r));

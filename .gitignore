@@ -85,3 +85,8 @@ id_rsa*
 id_ed25519*
 .DS_Store
 Thumbs.db
+
+# Keep original device captures local.
+/screenshots/*
+!/screenshots/*-en.png
+!/screenshots/*-ru.png

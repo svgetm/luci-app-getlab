@@ -10,6 +10,17 @@
 
 Check Ethernet link speeds, live traffic, system load and SFP optical levels in one LuCI tab. GetLab keeps the default Overview intact.
 
+[![GetLab dashboard with simulated data](screenshots/Main-en.png)](screenshots/Main-en.png)
+
+<details>
+<summary>View ports, traffic and sensors in detail</summary>
+
+[![Seven Ethernet ports with link speeds and error counters](screenshots/Ports-en.png)](screenshots/Ports-en.png)
+
+[![Traffic chart, optical module diagnostics and hardware sensors](screenshots/Net-en.png)](screenshots/Net-en.png)
+
+</details>
+
 ## Install or update
 
 Connect to OpenWrt over SSH as root. Review [install.sh](install.sh) before running the command.
@@ -38,25 +49,27 @@ Both installers try each release file through the GitHub API first, then fall ba
 
 ## Dashboard
 
-- **Development version 0.2.0-r5** adds CPU and memory histories, persistent storage, hardware sensors, expandable port statistics and an interface traffic chart. History covers up to 15 minutes in browser memory. A page reload clears the samples.
-- For a local preview, run `node preview/server.cjs` and open [localhost](http://127.0.0.1:4173/). Both profiles use synthetic data outside the APK. See [test instructions](preview/README.md).
-- **System** · uptime, load averages and memory.
-- **Ethernet** · link status, speed, RX/TX rates, errors and port descriptions when available. Cards follow the built-in LuCI port list. The sysfs fallback excludes confirmed DSA conduits. The traffic chart also lists other interfaces, including PPPoE.
-- **SFP** · optional diagnostics via `luci-app-sfp-info`. If its RPC object is absent, the section stays hidden. GetLab checks again every minute.
+**GetLab 0.2.0-r7** runs in a separate LuCI tab. The screenshots use simulated data from the [local preview](preview/README.md).
+
+- **System** shows CPU usage, load averages, memory, persistent storage and available temperatures.
+- **Ethernet** shows link speed, RX/TX rates, totals, errors and drops. Select a port for details. Highlights indicate increases since the previous sample.
+- **Traffic** plots one interface over 1, 5 or 15 minutes. The default route selects the initial WAN, including PPPoE. History stays in browser memory until reload.
+- **Optics** uses `luci-app-sfp-info`. If its RPC object is absent, the section stays hidden and checks again every minute. Optional `ethtool` provides connector information and available optical thresholds.
+- **Sensors** number PHYs independently of LAN ports. PWM shows fan control duty. RPM requires a tachometer.
 
 ## Compatibility and trust
 
-Targets OpenWrt 25.12+ with APK and LuCI. Version r6 was tested in VirtualBox on OpenWrt 25.12.2 x86_64. The packages are `noarch`. Other targets, SNAPSHOT, DSA and physical optics still need hardware testing.
+Targets OpenWrt 25.12+ with APK and LuCI. Both packages are `noarch`. Testing included OpenWrt 25.12.2 x86_64 in VirtualBox and a Banana Pi BPI-R4 Pro 8X running SNAPSHOT with DSA and SFP.
 
 Requirements include `luci-base`, `rpcd-mod-luci`, `rpcd-mod-ucode`, `ucode-mod-fs`, `wget`, `jsonfilter`, `sha256sum` and HTTPS access to GitHub. Missing dependencies must be installed first.
 
 The command runs code from `master` as root. Release APKs are unsigned. The installer checks SHA-256 against files from the same release before running `apk add --no-network --allow-untrusted --repositories-file /dev/null`. Checksums detect corruption but do not independently authenticate the publisher. For an independently trusted checksum, use [the pinned installer](scripts/install.sh):
 
 ```sh
-sh scripts/install.sh svgetm/luci-app-getlab 0.1.0-r6 SHA256
+sh scripts/install.sh svgetm/luci-app-getlab 0.2.0-r7 SHA256
 ```
 
-Replace `SHA256` with the trusted digest. When migrating from r4, the base package is installed first. If installing the translation then fails, the base package remains installed.
+Replace `SHA256` with the trusted digest. When migrating from 0.1.0-r4, the base package is installed first. If installing the translation then fails, the base package remains installed.
 
 ## Uninstall
 
@@ -111,6 +124,6 @@ Use `_('Text', 'getlab')` in LuCI JS. Add `po/<language>/getlab.po` following th
 
 For additional tests, run `ucode tests/ports.uc` with the fs module. With luci.core available, run `ucode /path/to/project/tests/catalog.uc /path/to/project/po/ru/getlab.po` from the extracted Russian package root.
 
-[GitHub Actions](.github/workflows/release.yml) tests pull requests and manual runs and uploads the current packages and checksums. Pushing a matching version tag such as `v0.1.0-r6` also publishes a GitHub release.
+[GitHub Actions](.github/workflows/release.yml) tests pull requests and manual runs and uploads the current packages and checksums. Pushing a matching version tag such as `v0.2.0-r7` also publishes a GitHub release.
 
 </details>

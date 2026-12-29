@@ -20,11 +20,16 @@ function read(path) {
 function exists(path) {
     let parts = split(path, '/');
     if (parts[-1] == 'sfp') return devices[parts[-4]]?.sfp;
+    if (path == '/usr/sbin/ethtool') return false;
     return devices[parts[-2]]?.flag == parts[-1];
 }
-let mock = 'let popen=()=>null; return function(lsdir, realpath, readfile, access) { let statvfs = () => null, uname = () => ({});';
+let mock = 'return function(lsdir, realpath, readfile, access, mkstemp, system) { let statvfs = () => null, uname = () => ({});';
+source = replace(source, 'return { getlab:', 'return { portType, getlab:');
 let run = loadstring(replace(replace(source, /import .* from 'luci.core';/, ''), /import .* from 'fs';/, mock) + '\n};')();
 let api = run(() => keys(devices), realpath, read, exists);
+assert(api.portType("Supported ports: [ ]\n Port: Twisted Pair\n") == 'rj45');
+assert(api.portType("Port: FIBRE") == 'fibre');
+assert(api.portType("Supported ports: [ TP ]") == null);
 let names = sort(api.getlab.physicalPorts.call().result);
 assert(join(',', names) == 'arbitrary,switchPort', sprintf('%J', names));
 devices = {
@@ -38,4 +43,16 @@ assert(join(',',sort(ports.result)) == 'eth0,other,userA,userB', sprintf('%J',po
 assert(ports.connectors.userB == 'sfp' && !ports.connectors.eth2);
 devices = { eth0:{ifindex:'2',iflink:'3'}, eth1:{ifindex:'3'} };
 assert(join(',',sort(api.getlab.physicalPorts.call().result)) == 'eth0,eth1');
+let calls = 0, carrier = '0';
+devices = { combo:{} };
+let combo = run(() => keys(devices), realpath,
+    p => split(p, '/')[-1] == 'carrier' ? carrier : read(p),
+    p => p == '/usr/sbin/ethtool',
+    () => ({fileno:()=>5, read:()=>carrier == '0' ? 'Port: Twisted Pair' : 'Port: FIBRE', close:()=>null}),
+    args => { assert(args[-1] == 'combo'); calls++; return 0; });
+assert(combo.getlab.physicalPorts.call().connectors.combo == 'rj45');
+combo.getlab.physicalPorts.call();
+assert(calls == 1);
+carrier = '1';
+assert(combo.getlab.physicalPorts.call().connectors.combo == 'fibre' && calls == 2);
 print('Physical port filters verified\n');

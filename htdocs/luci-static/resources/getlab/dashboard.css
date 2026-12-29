@@ -37,7 +37,7 @@
 .getlab-badge{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,currentColor 9%,transparent);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
 .getlab-badge:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
 .getlab-root .getlab-card{background:var(--gl-card);border:1px solid var(--gl-edge);border-radius:12px;padding:18px}
-.getlab-summary,.getlab-ports,.getlab-details{display:grid;gap:12px}
+.getlab-summary,.getlab-details{display:grid;gap:12px}
 .getlab-summary{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
 .getlab-stat{--tone:var(--gl-rx)}
 .getlab-ram{--tone:var(--gl-tx)}
@@ -53,18 +53,36 @@
 .getlab-caption{font-size:12px}
 .getlab-heading{margin-bottom:15px;flex-wrap:wrap}
 .getlab-section>.getlab-heading{margin:4px 2px 12px}
-.getlab-ports{grid-template-columns:repeat(auto-fill,minmax(min(100%,176px),1fr));gap:10px}
-.getlab-root .getlab-port{padding:13px;text-align:left;white-space:normal;display:block;width:100%}
+.getlab-root{
+ --getlab-speed-0:#788391;--getlab-speed-10:#EAB308;--getlab-speed-100:#F59E0B;
+ --getlab-speed-1000:#22C55E;--getlab-speed-2500:#14B8A6;--getlab-speed-5000:#3B82F6;
+ --getlab-speed-10000:#A78BFA;--getlab-speed-25000:#EC4899;
+}
+.getlab-root .getlab-portgrid{
+ display:grid;grid-auto-flow:row;grid-auto-rows:1fr;
+ grid-template-columns:repeat(var(--getlab-cols),minmax(0,1fr));
+ width:100%;max-width:none;gap:10px;
+}
+.getlab-root .getlab-portgrid>.getlab-port{margin:0;min-width:0;align-self:stretch}
+.getlab-root .getlab-portgrid:has(>.getlab-port:last-child:nth-child(-n+2)){
+ grid-template-columns:repeat(var(--getlab-cols),minmax(0,240px));
+ justify-content:start;
+}
+.getlab-slot-optical>.getlab-card,.getlab-slot-sensors>.getlab-card{height:100%}
+.getlab-description,.getlab-portname strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.getlab-portname svg{flex:none}
+.getlab-root .getlab-description{color:var(--gl-ink);font-weight:500}
+.getlab-root .getlab-port{padding:10px;text-align:left;white-space:normal;display:block;width:100%}
 .getlab-root .getlab-port:hover,.getlab-root .getlab-port[aria-expanded=true]{border-color:var(--gl-rx)}
 .getlab-portname strong{font-size:16px}
 .getlab-portname svg{width:15px;color:var(--gl-muted)}
 .getlab-port[aria-expanded=true] .getlab-portname svg{transform:rotate(180deg)}
 .getlab-description{min-height:18px;font-size:12px}
-.getlab-face{margin:12px 0;justify-content:flex-start;gap:12px}
+.getlab-face{margin:7px 0;justify-content:flex-start;gap:7px}
 .getlab-jack{width:45px;height:39px;flex:none}
 .getlab-negotiated strong{display:block;color:var(--gl-ink);font-size:15px}
 .getlab-negotiated small{font-size:11px}
-.getlab-flow{font-size:12px;gap:4px;margin:6px 0}
+.getlab-flow{font-size:12px;gap:4px;margin:5px 0;flex-wrap:wrap}
 .getlab-flow b{font-weight:600}
 .getlab-flow small{margin-left:auto;font-size:11px}
 .getlab-flow span,.getlab-series b{display:flex;align-items:center;gap:2px;font-weight:600}
@@ -111,7 +129,7 @@
 .getlab-diagnostics .getlab-pair{display:grid;gap:3px}
 .getlab-diagnostics span{font-size:12px}
 .getlab-diagnostics strong{text-align:left}
-.getlab-sensor{padding:10px 0;border-top:1px solid var(--gl-edge);font-size:13px}
+.getlab-sensor{padding:5px 0;border-top:1px solid var(--gl-edge);font-size:13px}
 .getlab-sensor span{flex:1}
 .getlab-sensor svg{color:var(--gl-rx)}
 @container (max-width:840px){
@@ -147,7 +165,6 @@
 @media(max-width:600px){.getlab-root{gap:12px;padding:8px}}
 @container(max-width:290px){.getlab-summary,.getlab-diagnostics{grid-template-columns:1fr}}
 @container (min-width:330px) and (max-width:540px){
- .getlab-ports{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .getlab-root .getlab-port{padding:10px}
  .getlab-flow{font-size:11px;gap:3px;flex-wrap:wrap}
  .getlab-flow small,.getlab-issues{font-size:10px}

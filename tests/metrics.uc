@@ -1,7 +1,8 @@
 // Feed fixed kernel snapshots to the actual rpcd module with no host FS access.
 import { readfile } from 'fs';
 let source = readfile('root/usr/share/rpcd/ucode/getlab');
-let fake = 'let popen=()=>null; return function(lsdir,readfile,statvfs) { let access=()=>false, realpath=()=>null, uname=()=>({machine:"test"});';
+let fake = 'return function(lsdir,readfile,statvfs) { let access=()=>false, realpath=()=>null, uname=()=>({machine:"test"});';
+source = replace(source, 'return { getlab:', 'return { sensorInterface, getlab:');
 let build = loadstring(replace(replace(source, /import .* from 'luci.core';/, ''), /import .* from 'fs';/, fake) + '\n};')();
 let files = {
  '/proc/stat': 'cpu  1 2 3 4 5 6 7 8 9 10\ncpu0 1\ncpu1 2\nintr 1\n',
@@ -31,4 +32,7 @@ assert(call().storage.path == '/');
 files['/proc/mounts'] = 'overlayfs / overlay rw 0 0\ntmpfs /overlay tmpfs rw 0 0\n';
 dirs = {};
 assert(call().storage == null && !length(call().sensors));
+let owner = build(p=>p=='/sys/class/net'?['fiber']:[], p=>p=='/chip/of_node/phandle'||p=='/sys/class/net/fiber/of_node/sfp'?'abcd':null, ()=>null);
+assert(owner.sensorInterface('/chip') == 'fiber');
+assert(owner.sensorInterface('/missing') == null);
 print('Kernel metrics verified\n');

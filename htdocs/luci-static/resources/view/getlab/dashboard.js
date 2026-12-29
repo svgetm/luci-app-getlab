@@ -19,7 +19,7 @@ return view.extend({
    // LuCI may run the first tick synchronously inside add(), before mount.
    // load() already provided that sample.
    if(registering) return;
-   if(!root.isConnected){poll.remove(tick);return;}
+   if(!root.isConnected){poll.remove(tick);update.dispose?.();return;}
    if(busy) return;
    busy=true;
    try {
@@ -29,7 +29,7 @@ return view.extend({
   };
   poll.add(tick,5);
   registering=false;
-  return E('div',{},[E('link',{rel:'stylesheet',href:L.resource('getlab/dashboard.css')}),root]);
+  return E('div',{},[E('link',{rel:'stylesheet',href:L.resource('getlab/dashboard.css')+'?layout=2'}),root]);
  },
  handleSave:null,handleSaveApply:null,handleReset:null
 });

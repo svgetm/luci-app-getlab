@@ -234,3 +234,15 @@ msgstr "Верхний аварийный порог"
 msgctxt "getlab"
 msgid "Invalid thresholds"
 msgstr "Некорректные пороги"
+
+msgctxt "getlab"
+msgid "System Fan"
+msgstr "Системный вентилятор"
+
+msgctxt "getlab"
+msgid "Empty SFP slot"
+msgstr "Пустой слот SFP"
+
+msgctxt "getlab"
+msgid "Optical interface"
+msgstr "Оптический интерфейс"

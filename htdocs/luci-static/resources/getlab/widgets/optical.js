@@ -31,8 +31,10 @@ function moduleCard(m){
  const alarms=flags('alarms'),warnings=flags('warnings');
  const state=alarms.length?'error':warnings.length?'warn':m.alarms||m.warnings?'ok':'neutral';
  const status=alarms.length?_('Alarm','getlab'):warnings.length?_('Warning','getlab'):state==='ok'?_('Normal','getlab'):_('Unknown','getlab');
+ const vendor=str(m.vendor_name).trim(),pn=str(m.vendor_pn).trim();
+ const part=(vendor&&pn.toLowerCase().startsWith(vendor.toLowerCase())&&/^[-_ ]/.test(pn.slice(vendor.length))?pn.slice(vendor.length):pn).replace(/[-_]+/g,' ').trim();
  const wave=m.wavelength_nm??m.wavelength;
- return div('module',div('modulehead',h('strong',{},[str(m.vendor_name),str(m.vendor_pn)].filter(Boolean).join(' ')||'SFP'),badge(state,status)),
+ return div('module',div('modulehead',h('strong',{title:str(m.vendor_pn)},[str(m.vendor_name),part].filter(Boolean).join(' ')||'SFP'),badge(state,status)),
   div('caption',[str(m.iface),num(wave)&&wave+' nm'].filter(Boolean).join(' · ')),
   [...alarms,...warnings].length>0&&div('warn',[...alarms,...warnings].join(', ')),
   div('powers',power(m,'rx'),power(m,'tx')),
