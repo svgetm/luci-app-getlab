@@ -15,9 +15,7 @@
 <details>
 <summary>Рассмотреть порты, трафик и датчики крупнее</summary>
 
-[![Состояние семи портов Ethernet, скорость и счётчики ошибок](screenshots/Ports-ru.png)](screenshots/Ports-ru.png)
-
-[![График трафика, показатели оптического модуля и аппаратные датчики](screenshots/Net-ru.png)](screenshots/Net-ru.png)
+[![График трафика, показатели оптического модуля и аппаратные датчики](screenshots/Net.jpg)](screenshots/Net.jpg)
 
 </details>
 

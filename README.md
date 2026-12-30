@@ -15,9 +15,7 @@ Check Ethernet link speeds, live traffic, system load and SFP optical levels in 
 <details>
 <summary>View ports, traffic and sensors in detail</summary>
 
-[![Seven Ethernet ports with link speeds and error counters](screenshots/Ports-en.png)](screenshots/Ports-en.png)
-
-[![Traffic chart, optical module diagnostics and hardware sensors](screenshots/Net-en.png)](screenshots/Net-en.png)
+[![Traffic chart, optical module diagnostics and hardware sensors](screenshots/Net.jpg)](screenshots/Net.jpg)
 
 </details>
 
