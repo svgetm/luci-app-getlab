@@ -16,6 +16,7 @@ GEMINI.md
 # Internal development documentation
 ROADMAP.md
 docs/ARCHITECTURE.md
+docs/MODULE-DEVELOPMENT.md
 docs/TASKS*.md
 docs/internal/
 docs/private/
@@ -56,7 +57,7 @@ __pycache__/
 *.pfx
 *.ppk
 # Private workspace and assistant state
-/docs/
+/docs/*
 .aiforopenide/
 .openide/
 .ai/

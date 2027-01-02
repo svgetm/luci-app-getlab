@@ -18,10 +18,15 @@ jobs:
           node-version: '24'
       - name: Validate JSON, ACL, RPC, translations and Dashboard
         run: node test.cjs
-      - name: Test release downloads offline
-        run: bash tests/installer.sh
+      - name: Validate module graph and individual builds
+        run: bash tests/modules.sh
       - name: Build and verify APK contents and metadata
         run: bash scripts/build.sh
+      - name: Test legacy and modular installers offline
+        run: bash tests/installer.sh
+      - name: Check deployment plan without SSH
+        shell: pwsh
+        run: ./tests/deploy.ps1
       - name: Compare independent builds
         run: bash scripts/repro.sh
       - name: Test migration and language package lifecycle
@@ -30,6 +35,8 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/getlab"
           cd dist
+          sha256sum -c manifest.json.sha256
+          cp manifest.json manifest.json.sha256 "$RUNNER_TEMP/getlab/"
           while read -r pkg; do
             sha256sum -c "$pkg.sha256"
             cp "$pkg" "$pkg.sha256" "$RUNNER_TEMP/getlab/"
@@ -57,10 +64,11 @@ jobs:
           cd dist
           version="${GITHUB_REF_NAME#v}"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+$ ]]
-          file="luci-app-getlab-$version.apk"
-          test -f "$file"
-          assets=()
-          for pkg in "$file" luci-i18n-getlab-*-"$version".apk; do
+          sha256sum -c manifest.json.sha256
+          jq -e --arg v "$version" '.version==$v and (.packages|length>0)' manifest.json
+          assets=(manifest.json manifest.json.sha256)
+          mapfile -t packages < <(jq -r '.packages[].file' manifest.json)
+          for pkg in "${packages[@]}"; do
             test -f "$pkg"
             sha256sum -c "$pkg.sha256"
             assets+=("$pkg" "$pkg.sha256")

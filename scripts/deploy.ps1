@@ -1,4 +1,4 @@
-param([switch]$Build, [ValidatePattern('^[a-z]{2,3}(-[a-z0-9]+)*\z')][string]$Language)
+param([switch]$Build, [switch]$All, [string[]]$Modules=@("dashboard"), [ValidatePattern('^[a-z]{2,3}(-[a-z0-9]+)*\z')][string]$Language)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $configPath = Join-Path $PSScriptRoot 'deploy.local.json'
@@ -17,28 +17,55 @@ if ($Build) {
     & wsl.exe --exec bash scripts/build.sh
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 }
+$manifest = Get-Content dist/manifest.json -Raw | ConvertFrom-Json
+$v = $manifest.version
 $mk = Get-Content Makefile
-$v = ($mk -match '^PKG_VERSION:=') -replace '^PKG_VERSION:=',''
-$r = ($mk -match '^PKG_RELEASE:=') -replace '^PKG_RELEASE:=',''
-if ($v.Count -ne 1 -or $r.Count -ne 1 -or $v[0] -notmatch '^\d+\.\d+\.\d+$' -or $r[0] -notmatch '^\d+$') { throw 'Invalid version' }
-$names = @("luci-app-getlab-${v}-r${r}.apk")
-if ($Language) {
-    $Language = $Language.ToLowerInvariant()
-    $names += "luci-i18n-getlab-${Language}-${v}-r${r}.apk"
+$version = ($mk -match '^PKG_VERSION:=') -replace '^PKG_VERSION:=',''
+$revision = ($mk -match '^PKG_RELEASE:=') -replace '^PKG_RELEASE:=',''
+if ($v -notmatch '^\d+\.\d+\.\d+-r\d+\z' -or $v -ne "$($version[0])-r$($revision[0])") { throw 'Invalid version' }
+if ((Get-FileHash dist/manifest.json).Hash -ne ((Get-Content dist/manifest.json.sha256) -split ' ')[0]) { throw 'Manifest checksum mismatch' }
+$index = @{}
+foreach ($item in $manifest.packages) {
+    if ($item.name -cnotmatch '^[a-z0-9][a-z0-9.-]*\z' -or $item.file -cne "$($item.name)-$v.apk" -or $item.version -ne $v -or $index.ContainsKey($item.name)) { throw 'Invalid package' }
+    $index[$item.name] = $item
 }
+$selected = @{}
+$visiting = @{}
+function Select-GetLabPackage([string]$Id) {
+    if (!$index.ContainsKey($Id)) { throw "Missing dependency $Id" }
+    if ($selected[$Id]) { return }
+    if ($visiting[$Id]) { throw "Dependency cycle" }
+    $visiting[$Id] = $true
+    foreach ($dep in $index[$Id].internal) { Select-GetLabPackage $dep }
+    $selected[$Id] = $true
+    $visiting.Remove($Id)
+}
+$apps = @($manifest.packages | Where-Object type -eq 'app')
+if ($All) { $Modules = $apps.module }
+foreach ($key in $Modules) {
+    $match = @($apps | Where-Object module -eq $key)
+    if ($match.Count -ne 1) { throw "Unknown module $key" }
+    Select-GetLabPackage $match[0].name
+}
+if ($Language) {
+    $translations = @($manifest.packages | Where-Object { $_.language -eq $Language -and $selected[$_.parent] })
+    if (!$translations.Count) { throw 'Language unavailable' }
+    foreach ($item in $translations) { Select-GetLabPackage $item.name }
+}
+$items = @($manifest.packages | Where-Object { $selected[$_.name] })
+if (!$items.Count) { throw 'No packages selected' }
+$names = $items.file
 $options = @('-F','none','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no')
-$manifest = @(Get-Content dist/current.txt)
 $hashes = @{}
-foreach ($name in $names) {
-    if ($manifest -cnotcontains $name) { throw "Missing from current build: $name" }
+foreach ($item in $items) {
+    $name = $item.file
     $hashes[$name] = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($hashes[$name] -ne ((Get-Content "dist/$name.sha256" -Raw) -split '\s+')[0]) { throw "Checksum mismatch: $name" }
+    if ($hashes[$name] -ne $item.sha256) { throw "Checksum mismatch: $name" }
 }
 $check = 'set -e; grep -qs VirtualBox /tmp/sysinfo/model /sys/class/dmi/id/product_name; test -f /etc/openwrt_release; '
-$deps = ($mk -match '^LUCI_DEPENDS:=') -replace '^LUCI_DEPENDS:=',''
-if ($deps.Count -ne 1 -or $deps[0] -cnotmatch '^\+[a-z0-9._-]+( \+[a-z0-9._-]+)*$') { throw 'Invalid LUCI_DEPENDS' }
-foreach ($dep in ($deps[0] -split ' ')) {
-    $check += "apk info -e $($dep.Substring(1)); "
+foreach ($dep in ($items.external | Sort-Object -Unique)) {
+    if ($dep -cnotmatch '^[a-z0-9][a-z0-9.-]*\z') { throw 'Invalid dependency' }
+    $check += "apk info -e $dep; "
 }
 $legacy = @{
  '/www/luci-static/resources/view/getlab/dashboard.js'='55756568dc27866f74d3daff86c7028980e3fc1ab0270a4d3b739958c5807166'
@@ -52,20 +79,15 @@ foreach ($f in $legacy.Keys) {
 $check += 'fi'
 & ssh @options $vm $check
 if ($LASTEXITCODE -ne 0) { throw 'Check VM model, packages or modified legacy files.' }
-# Verify every transfer before upgrading r4. Release its LMO before installing a translation.
 $verify = 'set -e; '
-$install = ''
 $paths = ''
 foreach ($name in $names) {
     $remote = "/tmp/$name"
     & scp @options -O "dist/$name" "${vm}:$remote"
     if ($LASTEXITCODE -ne 0) { throw "Transfer failed: $name" }
     $verify += "echo '$($hashes[$name])  $remote' | sha256sum -c -; "
-    $install += "apk add --no-network --allow-untrusted --repositories-file /dev/null '$remote'; rm -f '$remote'; "
     $paths += " '$remote'"
 }
-if ($Language) {
-    $install = "if apk info -e luci-i18n-getlab-$Language; then apk add --no-network --allow-untrusted --repositories-file /dev/null $paths; rm -f $paths; else $install fi; "
-}
-& ssh @options $vm ($verify + $install + 'apk info --repositories-file /dev/null -L luci-app-getlab')
+$install = "apk add --no-network --allow-untrusted --repositories-file /dev/null $paths; rm -f $paths; "
+& ssh @options $vm ($verify + $install + 'apk info --repositories-file /dev/null -L ' + ($items.name -join ' '))
 if ($LASTEXITCODE -ne 0) { throw 'Package verification or installation failed' }

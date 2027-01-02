@@ -1,6 +1,6 @@
 // Synthetic samples only. No router data or user-provided markup.
 const env={baseclass:{extend:x=>x},_:x=>x};
-for(const name of ['model','ui','widgets/ports']){
+for(const name of ['values','model','ui','widgets/ports']){
  const code=await (await fetch('/'+name+'.js')).text();
  env[name.split('/').pop()]=new Function(...Object.keys(env),code)(...Object.values(env));
 }

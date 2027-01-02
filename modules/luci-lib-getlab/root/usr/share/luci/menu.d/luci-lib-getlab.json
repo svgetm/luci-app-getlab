@@ -1,0 +1,14 @@
+{
+  "admin/getlab": {
+    "title": "GetLab",
+    "order": 15,
+    "action": {
+      "type": "firstchild"
+    },
+    "depends": {
+      "fs": {
+        "/www/luci-static/resources/view/getlab": "directory"
+      }
+    }
+  }
+}

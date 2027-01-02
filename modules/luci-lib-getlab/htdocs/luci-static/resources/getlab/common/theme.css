@@ -1,0 +1,37 @@
+.getlab-root {
+ --gl-bg:#f2f6fa;--gl-card:#fff;--gl-ink:#162b40;--gl-muted:#586e83;--gl-edge:#dbe5ed;
+ --gl-rx:#008577;--gl-tx:#1278cb;--gl-green:#16834d;--gl-amber:#ab6900;--gl-red:#c32d46;--gl-purple:#8452cc;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
+ background:var(--gl-bg);color:var(--gl-ink);padding:16px;border-radius:14px;
+ font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;container-type:inline-size;color-scheme:light;
+}
+@media(prefers-color-scheme:dark){html:not([data-darkmode="false"]):not([data-theme="light"]) .getlab-root{--gl-bg:#101821;--gl-card:#192430;--gl-ink:#e7f0f9;--gl-muted:#a1b4c6;--gl-edge:#30404f;--gl-rx:#39d4c2;--gl-tx:#58b7ff;--gl-green:#53d398;--gl-amber:#f6bf55;--gl-red:#ff818a;--gl-purple:#bf9bff;color-scheme:dark;}}
+:is([data-darkmode="true"],[data-theme="dark"],.dark) .getlab-root{--gl-bg:#101821;--gl-card:#192430;--gl-ink:#e7f0f9;--gl-muted:#a1b4c6;--gl-edge:#30404f;--gl-rx:#39d4c2;--gl-tx:#58b7ff;--gl-green:#53d398;--gl-amber:#f6bf55;--gl-red:#ff818a;--gl-purple:#bf9bff;color-scheme:dark;}
+.getlab-root *{box-sizing:border-box;min-width:0}
+.getlab-root [hidden]{display:none!important}
+.getlab-root :is(h2,h3){margin:0;padding:0;border:0;background:none;color:inherit;line-height:1.28;text-transform:none;font-weight:650;letter-spacing:-.02em}
+.getlab-root h2{font-size:clamp(20px,2.2vw,29px)}
+.getlab-root h3{display:flex;align-items:center;gap:9px;font-size:17px}
+.getlab-root button,.getlab-root select{font:inherit;color:inherit;text-transform:none;cursor:pointer;margin:0;box-shadow:none;text-shadow:none;height:auto}
+.getlab-root button:focus-visible,.getlab-root select:focus-visible{outline:2px solid var(--gl-tx);outline-offset:2px}
+.getlab-icon{width:19px;height:19px;flex:none;vertical-align:middle}
+.getlab-root h3 .getlab-icon,.getlab-teal,.getlab-arrow-rx{color:var(--gl-rx)}
+.getlab-blue,.getlab-arrow-tx{color:var(--gl-tx)}
+.getlab-green,.getlab-ok{color:var(--gl-green)}
+.getlab-warn,.getlab-amber{color:var(--gl-amber)}
+.getlab-error{color:var(--gl-red)}
+.getlab-violet{color:var(--gl-purple)}
+.getlab-muted,.getlab-neutral,.getlab-idle,.getlab-meta,.getlab-caption,.getlab-root small,.getlab-description,.getlab-empty{color:var(--gl-muted)}
+.getlab-badge{display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,currentColor 9%,transparent);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.getlab-badge:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.getlab-root .getlab-card{background:var(--gl-card);border:1px solid var(--gl-edge);border-radius:12px;padding:18px}
+.getlab-spark{color:var(--tone);height:36px;width:44%}
+.getlab-root{
+ --getlab-speed-0:#788391;--getlab-speed-10:#EAB308;--getlab-speed-100:#F59E0B;
+ --getlab-speed-1000:#22C55E;--getlab-speed-2500:#14B8A6;--getlab-speed-5000:#3B82F6;
+ --getlab-speed-10000:#A78BFA;--getlab-speed-25000:#EC4899;
+}
+.getlab-jack{width:45px;height:39px;flex:none}
+.getlab-meter{background:var(--gl-edge);height:5px;flex:1;border-radius:5px;overflow:hidden}
+.getlab-meter i{display:block;background:var(--tone,var(--gl-rx));height:100%}
+.getlab-tooltip{position:absolute;top:8%;visibility:hidden;background:var(--gl-ink);color:var(--gl-card);padding:6px 10px;border-radius:6px;max-width:100%;pointer-events:none}

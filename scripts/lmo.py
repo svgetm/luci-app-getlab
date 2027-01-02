@@ -30,7 +30,7 @@ def key_id(key):
     return h
 
 
-def compile_catalog(source):
+def compile_catalog(source, domain='getlab'):
     index = {}
     body = bytearray()
     header, *entries = source.strip().split('\n\n')
@@ -38,13 +38,13 @@ def compile_catalog(source):
         raise ValueError('Missing PO header or translations')
     for block in entries:
         context, first, second = block.splitlines()
-        if context != 'msgctxt "getlab"':
+        if context != 'msgctxt "' + domain + '"':
             raise ValueError('Expected getlab context')
         if not first.startswith('msgid ') or not second.startswith('msgstr '):
             raise ValueError(block)
         key = json.loads(first[6:])
         value = json.loads(second[7:]).encode('utf-8')
-        ident = key_id('getlab\x01' + key)
+        ident = key_id(domain + '\x01' + key)
         if not key or not value or ident in index:
             raise ValueError(key)
         index[ident] = struct.pack('>IIII', ident, 1, len(body), len(value))
@@ -54,4 +54,4 @@ def compile_catalog(source):
 
 
 if __name__ == '__main__':
-    Path(sys.argv[2]).write_bytes(compile_catalog(Path(sys.argv[1]).read_text('utf-8')))
+    Path(sys.argv[2]).write_bytes(compile_catalog(Path(sys.argv[1]).read_text('utf-8'), Path(sys.argv[1]).stem))

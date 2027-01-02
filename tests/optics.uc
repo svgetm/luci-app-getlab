@@ -1,5 +1,7 @@
 import { readfile } from 'fs';
-let source = readfile('root/usr/share/rpcd/ucode/getlab');
+let source = replace(readfile('modules/getlab-core/root/usr/share/ucode/getlab/hardware.uc'), /export function /g, 'function ') +
+    replace(readfile('modules/getlab-core/root/usr/share/rpcd/ucode/getlab-core'), /import .* from 'getlab.hardware';/, '');
+source = replace(source, /let machine = .*;/, "let machine = 'test';");
 let fake = 'return function(mkstemp,system) { let access=()=>true, uname=()=>null, statvfs=()=>null;';
 source = replace(replace(source, /import .* from 'luci.core';/, ''), /import .* from 'fs';/, fake);
 source = replace(source, 'physicalPorts().result', "['wan','-v','bad;name','other','fiber']");
